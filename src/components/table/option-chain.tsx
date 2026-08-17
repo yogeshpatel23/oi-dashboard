@@ -356,7 +356,7 @@ export const columns = columnHelper.columns([
                 isOtm && "bg-slate-900/80",
               )}
             >
-              <span>{iv}</span>
+              <span className="text-lg">{iv}</span>
               <span>{delta}</span>
             </div>
           );

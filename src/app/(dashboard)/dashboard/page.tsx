@@ -186,25 +186,41 @@ export default function DashboardPage() {
             </SelectGroup>
           </SelectContent>
         </Select>
-        <ToggleGroup
-          className="flex-grow"
-          onValueChange={(v) => setExpiry(v)}
-          type="single"
-          value={expiry}
-          // value={expiry !== "" ? expiry : data?.expiryData[0].expiry}
-          size="sm"
-          variant="outline"
-        >
-          {data?.expiryData.slice(0, 4).map((d) => (
-            <ToggleGroupItem
-              key={d.expiry}
-              value={d.expiry}
-              aria-label={d.date}
-            >
-              {d.date} <Badge>{d.expiry_flag}</Badge>
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+        <div className="flex gap-4 items-center flex-grow">
+          <ToggleGroup
+            onValueChange={(v) => setExpiry(v)}
+            type="single"
+            value={expiry}
+            // value={expiry !== "" ? expiry : data?.expiryData[0].expiry}
+            size="sm"
+            variant="outline"
+          >
+            {data?.expiryData.slice(0, 4).map((d) => (
+              <ToggleGroupItem
+                key={d.expiry}
+                value={d.expiry}
+                aria-label={d.date}
+              >
+                {d.date} <Badge>{d.expiry_flag}</Badge>
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          <Select defaultValue={expiry} onValueChange={(v) => setExpiry(v)}>
+            <SelectTrigger className="w-[180px]">
+              <SelectValue placeholder="...Expiry" />
+            </SelectTrigger>
+            <SelectContent>
+              {data?.expiryData.slice(4).map((exp) => (
+                <SelectItem key={exp.expiry} value={exp.expiry}>
+                  {exp.date}
+                  <Badge variant="outline" className="ml-4">
+                    {exp.expiry_flag}
+                  </Badge>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
         <span className="border rounded-md py-1 px-4">PCR-OI - {pcrOi}</span>
         <span className="border rounded-md py-1 px-4">
           PCR-OIChg - {pcrOiChange}

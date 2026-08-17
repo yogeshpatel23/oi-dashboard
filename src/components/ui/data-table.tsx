@@ -64,7 +64,7 @@ export function DataTable<TData extends RowData>({
                 const data = row.original as { strike: number };
                 return (
                   <Fragment key={row.id}>
-                    {meta.spot > data.strike && (
+                    {meta.spot >= data.strike && (
                       <TableRow
                         key="spot"
                         onClick={(e) => handleRowClicked(row.original)}
@@ -83,7 +83,6 @@ export function DataTable<TData extends RowData>({
                       key={row.id}
                       data-state={row.getIsSelected() && "selected"}
                       onClick={(e) => handleRowClicked(row.original)}
-                      // className={isCenter ? "ring ring-red-500" : ""}
                     >
                       {row.getVisibleCells().map((cell) => (
                         <TableCell
