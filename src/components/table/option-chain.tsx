@@ -26,13 +26,21 @@ export const columns = columnHelper.columns([
     columns: columnHelper.columns([
       columnHelper.accessor("ceGreeks", {
         header: "IV/Delta",
-        cell: ({ row }) => {
+        cell: ({ row, table }) => {
           const iv = row.original.ceGreeks.iv;
           const delta = row.original.ceGreeks.delta;
-
+          const meta = table.options.meta as {
+            spot: number;
+          };
+          const isOtm = meta.spot < row.original.strike;
           return (
-            <div className="flex flex-col items-center p-2">
-              <span>{iv}</span>
+            <div
+              className={cn(
+                "flex flex-col items-center p-2",
+                isOtm && "bg-slate-900/80",
+              )}
+            >
+              <span className="text-lg">{iv}</span>
               <span>{delta}</span>
             </div>
           );
@@ -47,9 +55,11 @@ export const columns = columnHelper.columns([
           const meta = table.options.meta as {
             maxCeCoi_1?: number;
             maxCeCoi_2?: number;
+            spot: number;
           };
           const isMax = value === meta?.maxCeCoi_1 && value > 0;
           const isSMax = value === meta?.maxCeCoi_2 && value > 0;
+          const isOtm = meta.spot < row.original.strike;
           const diff = meta.maxCeCoi_1
             ? isMax
               ? 100.0
@@ -60,6 +70,7 @@ export const columns = columnHelper.columns([
             <div
               className={cn(
                 "font-medium transition-all flex flex-col items-center p-2",
+                isOtm && "bg-slate-900/80",
                 isMax &&
                   "bg-yellow-500/10 text-red-600 border border-red-500/20 font-bold dark:bg-red-500/80 dark:text-white",
                 isSMax &&
@@ -82,9 +93,11 @@ export const columns = columnHelper.columns([
           const meta = table.options.meta as {
             maxCeOi_1?: number;
             maxCeOi_2?: number;
+            spot: number;
           };
           const isMax = value === meta?.maxCeOi_1 && value > 0;
           const isSMax = value === meta?.maxCeOi_2 && value > 0;
+          const isOtm = meta.spot < row.original.strike;
           const diff = meta.maxCeOi_1
             ? isMax
               ? 100.0
@@ -95,6 +108,7 @@ export const columns = columnHelper.columns([
             <div
               className={cn(
                 "font-medium transition-all flex flex-col items-center p-2",
+                isOtm && "bg-slate-900/80",
                 isMax &&
                   "bg-yellow-500/10 text-red-600 border border-red-500/20 font-bold dark:bg-red-500/80 dark:text-white",
                 isSMax &&
@@ -116,9 +130,11 @@ export const columns = columnHelper.columns([
           const meta = table.options.meta as {
             maxCeVol_1?: number;
             maxCeVol_2?: number;
+            spot: number;
           };
           const isMax = value === meta?.maxCeVol_1 && value > 0;
           const isSMax = value === meta?.maxCeVol_2 && value > 0;
+          const isOtm = meta.spot < row.original.strike;
           const diff = meta.maxCeVol_1
             ? isMax
               ? 100.0
@@ -128,6 +144,7 @@ export const columns = columnHelper.columns([
             <div
               className={cn(
                 "font-medium transition-all flex flex-col items-center p-2",
+                isOtm && "bg-slate-900/80",
                 isMax &&
                   "bg-yellow-500/10 text-red-600 border border-red-500/20 font-bold dark:bg-red-500/80 dark:text-white",
                 isSMax &&
@@ -146,12 +163,15 @@ export const columns = columnHelper.columns([
           const value = parseFloat(row.getValue("ceLtp"));
           const chvalue = row.original.ceLtpch;
           const meta = table.options.meta as { spot: number };
-          const tv =
-            meta.spot > row.original.strike
-              ? value - (meta.spot - row.original.strike)
-              : value;
+          const isOtm = meta.spot < row.original.strike;
+          const tv = isOtm ? value : value - (meta.spot - row.original.strike);
           return (
-            <div className="flex flex-col items-center p-2">
+            <div
+              className={cn(
+                "flex flex-col items-center p-2",
+                isOtm && "bg-slate-900/80",
+              )}
+            >
               <span className="text-lg">{formatIndianNumber(value)}</span>
               <span>
                 {formatIndianNumber(chvalue)}({tv.toFixed(0)})
@@ -195,12 +215,15 @@ export const columns = columnHelper.columns([
           const value = parseFloat(row.getValue("peLtp"));
           const chvalue = row.original.peLtpch;
           const meta = table.options.meta as { spot: number };
-          const tv =
-            meta.spot < row.original.strike
-              ? value - (row.original.strike - meta.spot)
-              : value;
+          const isOtm = meta.spot > row.original.strike;
+          const tv = isOtm ? value : value - (row.original.strike - meta.spot);
           return (
-            <div className="flex flex-col items-center p-2">
+            <div
+              className={cn(
+                "flex flex-col items-center p-2",
+                isOtm && "bg-slate-900/80",
+              )}
+            >
               <span className="text-lg">{formatIndianNumber(value)}</span>
               <span>
                 {formatIndianNumber(chvalue)}({tv.toFixed(0)})
@@ -218,9 +241,11 @@ export const columns = columnHelper.columns([
           const meta = table.options.meta as {
             maxPeVol_1?: number;
             maxPeVol_2?: number;
+            spot: number;
           };
           const isMax = value === meta?.maxPeVol_1 && value > 0;
           const isSMax = value === meta?.maxPeVol_2 && value > 0;
+          const isOtm = meta.spot > row.original.strike;
           const diff = meta.maxPeVol_1
             ? isMax
               ? 100.0
@@ -230,6 +255,7 @@ export const columns = columnHelper.columns([
             <div
               className={cn(
                 "font-medium transition-all flex flex-col items-center p-2",
+                isOtm && "bg-slate-900/80",
                 isMax &&
                   "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 font-bold dark:bg-emerald-500/20 dark:text-emerald-400",
                 isSMax &&
@@ -250,10 +276,12 @@ export const columns = columnHelper.columns([
           // Grab computed max from meta wrapper safely
           const meta = table.options.meta as {
             maxPeOi_1?: number;
+            spot: number;
             maxPeOi_2?: number;
           };
           const isMax = value === meta?.maxPeOi_1 && value > 0;
           const isSMax = value === meta?.maxPeOi_2 && value > 0;
+          const isOtm = meta.spot > row.original.strike;
           const diff = meta.maxPeOi_1
             ? isMax
               ? 100.0
@@ -264,6 +292,7 @@ export const columns = columnHelper.columns([
             <div
               className={cn(
                 "font-medium transition-all flex flex-col items-center p-2",
+                isOtm && "bg-slate-900/80",
                 isMax &&
                   "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 font-bold dark:bg-emerald-500/20 dark:text-emerald-400",
                 isSMax &&
@@ -285,9 +314,11 @@ export const columns = columnHelper.columns([
           const meta = table.options.meta as {
             maxPeCoi_1?: number;
             maxPeCoi_2?: number;
+            spot: number;
           };
           const isMax = value === meta?.maxPeCoi_1 && value > 0;
           const isSMax = value === meta?.maxPeCoi_2 && value > 0;
+          const isOtm = meta.spot > row.original.strike;
           const diff = meta.maxPeCoi_1
             ? isMax
               ? 100.0
@@ -298,6 +329,7 @@ export const columns = columnHelper.columns([
             <div
               className={cn(
                 "font-medium transition-all flex flex-col items-center p-2",
+                isOtm && "bg-slate-900/80",
                 isMax &&
                   "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 font-bold dark:bg-emerald-500/20 dark:text-emerald-400",
                 isSMax &&
@@ -312,12 +344,18 @@ export const columns = columnHelper.columns([
       }),
       columnHelper.accessor("peGreeks", {
         header: "IV/Delta",
-        cell: ({ row }) => {
+        cell: ({ row, table }) => {
           const iv = row.original.peGreeks.iv;
           const delta = row.original.peGreeks.delta;
-
+          const meta = table.options.meta as { spot: number };
+          const isOtm = meta.spot > row.original.strike;
           return (
-            <div className="flex flex-col items-center p-2">
+            <div
+              className={cn(
+                "flex flex-col items-center p-2",
+                isOtm && "bg-slate-900/80",
+              )}
+            >
               <span>{iv}</span>
               <span>{delta}</span>
             </div>
