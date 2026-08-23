@@ -1,13 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+
 import {
   Select,
   SelectContent,
@@ -16,26 +10,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
-  CompairData,
   type ExpiryData,
   type OcMeta,
   type OptionChainRow,
 } from "@/lib/broker";
-import { AlertTriangle } from "lucide-react";
-import { format } from "date-fns";
+import { AlertTriangle, Hourglass } from "lucide-react";
 import OptionChainTable from "@/components/table/option-chain";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Badge } from "@/components/ui/badge";
-import OiChangeLineChart from "@/components/charts/oi-change-line-chart";
 
 interface OptionChainResponse {
   source: "live" | "demo";
@@ -59,9 +43,6 @@ export default function DashboardPage() {
   const [data, setData] = useState<OptionChainResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
-  const [open, setOpen] = useState(false);
-  const [coidata, setCoidata] = useState<CompairData[] | null>(null);
 
   const hasFiredRef = useRef(false);
 
@@ -120,31 +101,6 @@ export default function DashboardPage() {
   //   };
   // }, []);
 
-  async function handleRowClicked(r: OptionChainRow) {
-    try {
-      const params = new URLSearchParams({
-        ce: r.ceSymbol,
-        pe: r.peSymbol,
-        ce_poi: r.pePoi.toString(),
-        pe_poi: r.pePoi.toString(),
-      });
-      const res = await fetch(`/api/compair-oi?${params.toString()}`);
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Failed to load option chain");
-
-      if (json.stat !== "ok") {
-        setError(json.note);
-        return;
-      }
-      setCoidata(json.rows);
-      setOpen(true);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to load option chain",
-      );
-    }
-  }
-
   const rows = data?.rows ?? [];
   const totalCeOiChange = rows.reduce((sum, r) => sum + r.ceOiChange, 0);
   const totalPeOiChange = rows.reduce((sum, r) => sum + r.peOiChange, 0);
@@ -155,6 +111,16 @@ export default function DashboardPage() {
   const totalCeOi = rows.reduce((sum, r) => sum + r.ceOi, 0);
   const totalPeOi = rows.reduce((sum, r) => sum + r.peOi, 0);
   const pcrOi = totalCeOi !== 0 ? (totalPeOi / totalCeOi).toFixed(2) : "-";
+  if (loading && !data) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="flex gap-4 items-center text-lg rounded-md px-4 py-2.5 text-yellow-500">
+          <Hourglass className="h-20 w-20 animate-pause-rotate" />
+          Loading Data ....
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="space-y-2">
       {data?.source === "demo" && (
@@ -200,8 +166,10 @@ export default function DashboardPage() {
                 key={d.expiry}
                 value={d.expiry}
                 aria-label={d.date}
+                disabled={expiry === d.expiry}
               >
-                {d.date} <Badge>{d.expiry_flag}</Badge>
+                <span className="text-nowrap">{d.date}</span>
+                <Badge className="px-0.5 py-0">{d.expiry_flag}</Badge>
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
@@ -228,26 +196,9 @@ export default function DashboardPage() {
       </div>
       <div>
         {data && data.source === "live" && (
-          <OptionChainTable
-            data={data?.rows}
-            meta={data?.ocMeta}
-            handleRowClicked={handleRowClicked}
-          />
+          <OptionChainTable data={data?.rows} meta={data?.ocMeta} />
         )}
       </div>
-      <Dialog open={open} onOpenChange={setOpen}>
-        {/* <DialogTrigger>Open</DialogTrigger> */}
-        <DialogContent className="max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>Change In Oi with Time </DialogTitle>
-            {/* <DialogDescription>
-              This action cannot be undone. This will permanently delete your
-              account and remove your data from our servers.
-            </DialogDescription> */}
-            {coidata && <OiChangeLineChart rows={coidata} />}
-          </DialogHeader>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

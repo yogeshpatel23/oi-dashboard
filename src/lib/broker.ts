@@ -44,6 +44,7 @@ export interface CompairData {
   res1_v: number;
   res1_oi: number;
   res1_coi: number;
+  res1_vwap: number;
   res2_o: number;
   res2_h: number;
   res2_l: number;
@@ -51,6 +52,7 @@ export interface CompairData {
   res2_v: number;
   res2_oi: number;
   res2_coi: number;
+  res2_vwap: number;
   pe_ce: number;
   pe_ce_sma: number | null;
 }
@@ -90,6 +92,40 @@ function sma(arr: CompairData[], windowSize: number): CompairData[] {
     const avg = slice.reduce((sum, r) => sum + (r.pe_ce ?? 0), 0) / windowSize;
     return { ...row, pe_ce_sma: avg };
   });
+}
+
+// Function to add vwap and coi
+
+function addVwap(arr: number[][], poi: number, k: string) {
+  const vwapSeries = arr.reduce((acc: any, row, idx) => {
+    const [ts, open, high, low, close, volume, oi] = row;
+    const typicalPrice = (high + low + close) / 3;
+
+    // up
+    const prev = idx === 0 ? { totalPV: 0, totalVolume: 0 } : acc[idx - 1];
+    const totalPV = prev.totalPV + typicalPrice * volume;
+    const totalVolume = prev.totalVolume + volume;
+
+    //pushi
+
+    acc.push({
+      timestamp: ts,
+      [`${k}_o`]: open,
+      [`${k}_h`]: high,
+      [`${k}_l`]: low,
+      [`${k}_c`]: close,
+      [`${k}_v`]: volume,
+      [`${k}_oi`]: oi,
+      [`${k}_coi`]: oi - poi,
+      [`${k}_vwap`]: +(totalPV / totalVolume).toFixed(2),
+      totalPV,
+      totalVolume,
+    });
+
+    return acc;
+  }, []);
+
+  return vwapSeries.map(({ totalPV, totalVolume, ...rest }: any) => rest);
 }
 
 /**
@@ -378,26 +414,23 @@ export async function compairData(
 
   if (res1.length === 0 || res2.length === 0) return [];
 
-  const oRes1: any = res1.map((e) => ({
-    timestamp: e[0],
-    res1_o: e[1],
-    res1_h: e[2],
-    res1_l: e[3],
-    res1_c: e[4],
-    res1_v: e[5],
-    res1_oi: e[6],
-    res1_coi: e[6] - ce_poi,
+  const s1 = addVwap(res1, ce_poi, "res1");
+  const s2 = addVwap(res2, pe_poi, "res2");
+
+  const map = new Map();
+  s1.forEach((item: any) => map.set(item.timestamp, item));
+  s2.forEach((item: any) => {
+    if (map.has(item.timestamp)) {
+      map.set(item.timestamp, { ...map.get(item.timestamp), ...item });
+    } else {
+      map.set(item.timestamp, item);
+    }
+  });
+
+  const oRes1 = Array.from(map.values()).map((e) => ({
+    ...e,
+    pe_ce: e.res2_coi - e.res1_coi,
   }));
 
-  res2.forEach((e, i) => {
-    oRes1[i].res2_o = e[1];
-    oRes1[i].res2_h = e[2];
-    oRes1[i].res2_l = e[3];
-    oRes1[i].res2_c = e[4];
-    oRes1[i].res2_v = e[5];
-    oRes1[i].res2_oi = e[6];
-    oRes1[i].res2_coi = e[6] - pe_poi;
-    oRes1[i].pe_ce = e[6] - pe_poi - (oRes1[i].res1_coi ?? 0);
-  });
   return sma(oRes1, 10);
 }

@@ -37,8 +37,8 @@ export async function GET(req: Request) {
       pesymbol,
       pe_poi,
       "1",
-      format(new Date(), "yyyy-MM-dd"),
-      format(new Date(), "yyyy-MM-dd"),
+      "2026-08-21", //format(new Date(), "yyyy-MM-dd"),
+      "2026-08-21", //format(new Date(), "yyyy-MM-dd"),
     );
     // console.log(rows);
     return NextResponse.json({ stat: "ok", note: "", rows });

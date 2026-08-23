@@ -1,10 +1,22 @@
-"use client";
-
-import { createColumnHelper } from "@tanstack/react-table";
-import { DataTable } from "@/components/ui/data-table";
-import { DataTableFeatures } from "../ui/data-table-features";
 import { OcMeta, OptionChainRow } from "@/lib/broker";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import React, { Fragment, useState } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "../ui/dialog";
+import OiChangeLineChart from "../charts/oi-change-line-chart";
 
 export function formatIndianNumber(num: number): string {
   if (Math.abs(num) >= 10000000) {
@@ -18,371 +30,342 @@ export function formatIndianNumber(num: number): string {
   return num.toFixed(2); // toString();
 }
 
-const columnHelper = createColumnHelper<DataTableFeatures, OptionChainRow>();
+function findmax(
+  m1: number | null,
+  m2: number | null,
+  v: number,
+): [boolean, boolean, string] {
+  const ism1 = m1 === v && v > 0;
+  const ism2 = m2 === v && v > 0;
+  const diff = m1 ? (ism1 ? "100" : ((v / m1) * 100).toFixed(2)) : "-";
+  return [ism1, ism2, diff];
+}
 
-export const columns = columnHelper.columns([
-  columnHelper.group({
-    header: "CE",
-    columns: columnHelper.columns([
-      columnHelper.accessor("ceGreeks", {
-        header: "IV/Delta",
-        cell: ({ row, table }) => {
-          const iv = row.original.ceGreeks.iv;
-          const delta = row.original.ceGreeks.delta;
-          const meta = table.options.meta as {
-            spot: number;
-          };
-          const isOtm = meta.spot < row.original.strike;
-          return (
-            <div
-              className={cn(
-                "flex flex-col items-center p-2",
-                isOtm && "bg-slate-900/80",
-              )}
-            >
-              <span className="text-lg">{iv}</span>
-              <span>{delta}</span>
-            </div>
-          );
-        },
-      }),
-      columnHelper.accessor("ceOiChange", {
-        header: "OI Chg",
-        cell: ({ row, table }) => {
-          const value = parseFloat(row.getValue("ceOiChange"));
-
-          // Grab computed max from meta wrapper safely
-          const meta = table.options.meta as {
-            maxCeCoi_1?: number;
-            maxCeCoi_2?: number;
-            spot: number;
-          };
-          const isMax = value === meta?.maxCeCoi_1 && value > 0;
-          const isSMax = value === meta?.maxCeCoi_2 && value > 0;
-          const isOtm = meta.spot < row.original.strike;
-          const diff = meta.maxCeCoi_1
-            ? isMax
-              ? 100.0
-              : ((value / meta?.maxCeCoi_1) * 100).toFixed(2)
-            : "_";
-
-          return (
-            <div
-              className={cn(
-                "font-medium transition-all flex flex-col items-center p-2",
-                isOtm && "bg-slate-900/80",
-                isMax &&
-                  "bg-yellow-500/10 text-red-600 border border-red-500/20 font-bold dark:bg-red-500/80 dark:text-white",
-                isSMax &&
-                  "bg-yellow-300/10 text-yellow-400 border border-yellow-300/20 font-bold dark:bg-yellow-400/50 dark:text-white",
-              )}
-            >
-              <span className="text-lg">{diff} %</span>
-              <span>{formatIndianNumber(value)}</span>
-            </div>
-          );
-        },
-      }),
-      columnHelper.accessor("ceOi", {
-        // header: () => <div className="">CE OI</div>,
-        header: "OI",
-        cell: ({ row, table }) => {
-          const value = parseFloat(row.getValue("ceOi"));
-
-          // Grab computed max from meta wrapper safely
-          const meta = table.options.meta as {
-            maxCeOi_1?: number;
-            maxCeOi_2?: number;
-            spot: number;
-          };
-          const isMax = value === meta?.maxCeOi_1 && value > 0;
-          const isSMax = value === meta?.maxCeOi_2 && value > 0;
-          const isOtm = meta.spot < row.original.strike;
-          const diff = meta.maxCeOi_1
-            ? isMax
-              ? 100.0
-              : ((value / meta?.maxCeOi_1) * 100).toFixed(2)
-            : "_";
-
-          return (
-            <div
-              className={cn(
-                "font-medium transition-all flex flex-col items-center p-2",
-                isOtm && "bg-slate-900/80",
-                isMax &&
-                  "bg-yellow-500/10 text-red-600 border border-red-500/20 font-bold dark:bg-red-500/80 dark:text-white",
-                isSMax &&
-                  "bg-yellow-300/10 text-yellow-400 border border-yellow-300/20 font-bold dark:bg-yellow-400/50 dark:text-white",
-              )}
-            >
-              <span className="text-lg">{diff} %</span>
-              <span>{formatIndianNumber(value)}</span>
-            </div>
-          );
-        },
-      }),
-      columnHelper.accessor("ceVolume", {
-        header: "Volume",
-        cell: ({ row, table }) => {
-          const value = parseFloat(row.getValue("ceVolume"));
-
-          // Grab computed max from meta wrapper safely
-          const meta = table.options.meta as {
-            maxCeVol_1?: number;
-            maxCeVol_2?: number;
-            spot: number;
-          };
-          const isMax = value === meta?.maxCeVol_1 && value > 0;
-          const isSMax = value === meta?.maxCeVol_2 && value > 0;
-          const isOtm = meta.spot < row.original.strike;
-          const diff = meta.maxCeVol_1
-            ? isMax
-              ? 100.0
-              : ((value / meta?.maxCeVol_1) * 100).toFixed(2)
-            : "_";
-          return (
-            <div
-              className={cn(
-                "font-medium transition-all flex flex-col items-center p-2",
-                isOtm && "bg-slate-900/80",
-                isMax &&
-                  "bg-yellow-500/10 text-red-600 border border-red-500/20 font-bold dark:bg-red-500/80 dark:text-white",
-                isSMax &&
-                  "bg-yellow-300/10 text-yellow-400 border border-yellow-300/20 font-bold dark:bg-yellow-400/50 dark:text-white",
-              )}
-            >
-              <span className="text-lg">{diff} %</span>
-              <span>{formatIndianNumber(value)}</span>
-            </div>
-          );
-        },
-      }),
-      columnHelper.accessor("ceLtp", {
-        header: "LTP/chg(TV)",
-        cell: ({ row, table }) => {
-          const value = parseFloat(row.getValue("ceLtp"));
-          const chvalue = row.original.ceLtpch;
-          const meta = table.options.meta as { spot: number };
-          const isOtm = meta.spot < row.original.strike;
-          const tv = isOtm ? value : value - (meta.spot - row.original.strike);
-          return (
-            <div
-              className={cn(
-                "flex flex-col items-center p-2",
-                isOtm && "bg-slate-900/80",
-              )}
-            >
-              <span className="text-lg">{formatIndianNumber(value)}</span>
-              <span>
-                {formatIndianNumber(chvalue)}({tv.toFixed(0)})
-              </span>
-            </div>
-          );
-        },
-      }),
-    ]),
-  }),
-  columnHelper.group({
-    header: "STRIKE",
-    columns: columnHelper.columns([
-      columnHelper.accessor("strike", {
-        header: "PCR: COI/OI",
-        cell: ({ row, table }) => {
-          const value = parseFloat(row.getValue("strike"));
-          const ceoi = row.original.ceOi;
-          const peoi = row.original.peOi;
-          const cecoi = row.original.ceOiChange;
-          const pecoi = row.original.peOiChange;
-
-          return (
-            <div className="flex flex-col items-center p-2 bg-gray-800">
-              <span className="text-lg">{value}</span>
-              <span>
-                {(pecoi / cecoi).toFixed(2)}/{(peoi / ceoi).toFixed(2)}
-              </span>
-            </div>
-          );
-        },
-      }),
-    ]),
-  }),
-  columnHelper.group({
-    header: "PE",
-    columns: columnHelper.columns([
-      columnHelper.accessor("peLtp", {
-        header: "PE LTP",
-        cell: ({ row, table }) => {
-          const value = parseFloat(row.getValue("peLtp"));
-          const chvalue = row.original.peLtpch;
-          const meta = table.options.meta as { spot: number };
-          const isOtm = meta.spot > row.original.strike;
-          const tv = isOtm ? value : value - (row.original.strike - meta.spot);
-          return (
-            <div
-              className={cn(
-                "flex flex-col items-center p-2",
-                isOtm && "bg-slate-900/80",
-              )}
-            >
-              <span className="text-lg">{formatIndianNumber(value)}</span>
-              <span>
-                {formatIndianNumber(chvalue)}({tv.toFixed(0)})
-              </span>
-            </div>
-          );
-        },
-      }),
-      columnHelper.accessor("peVolume", {
-        header: "CE Volume",
-        cell: ({ row, table }) => {
-          const value = parseFloat(row.getValue("peVolume"));
-
-          // Grab computed max from meta wrapper safely
-          const meta = table.options.meta as {
-            maxPeVol_1?: number;
-            maxPeVol_2?: number;
-            spot: number;
-          };
-          const isMax = value === meta?.maxPeVol_1 && value > 0;
-          const isSMax = value === meta?.maxPeVol_2 && value > 0;
-          const isOtm = meta.spot > row.original.strike;
-          const diff = meta.maxPeVol_1
-            ? isMax
-              ? 100.0
-              : ((value / meta?.maxPeVol_1) * 100).toFixed(2)
-            : "_";
-          return (
-            <div
-              className={cn(
-                "font-medium transition-all flex flex-col items-center p-2",
-                isOtm && "bg-slate-900/80",
-                isMax &&
-                  "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 font-bold dark:bg-emerald-500/20 dark:text-emerald-400",
-                isSMax &&
-                  "bg-yellow-300/10 text-yellow-400 border border-yellow-300/20 font-bold dark:bg-yellow-400/50 dark:text-white",
-              )}
-            >
-              <span className="text-lg">{diff} %</span>
-              <span>{formatIndianNumber(value)}</span>
-            </div>
-          );
-        },
-      }),
-      columnHelper.accessor("peOi", {
-        header: "PE OI",
-        cell: ({ row, table }) => {
-          const value = parseFloat(row.getValue("peOi"));
-
-          // Grab computed max from meta wrapper safely
-          const meta = table.options.meta as {
-            maxPeOi_1?: number;
-            spot: number;
-            maxPeOi_2?: number;
-          };
-          const isMax = value === meta?.maxPeOi_1 && value > 0;
-          const isSMax = value === meta?.maxPeOi_2 && value > 0;
-          const isOtm = meta.spot > row.original.strike;
-          const diff = meta.maxPeOi_1
-            ? isMax
-              ? 100.0
-              : ((value / meta?.maxPeOi_1) * 100).toFixed(2)
-            : "_";
-
-          return (
-            <div
-              className={cn(
-                "font-medium transition-all flex flex-col items-center p-2",
-                isOtm && "bg-slate-900/80",
-                isMax &&
-                  "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 font-bold dark:bg-emerald-500/20 dark:text-emerald-400",
-                isSMax &&
-                  "bg-yellow-300/10 text-yellow-400 border border-yellow-300/20 font-bold dark:bg-yellow-400/50 dark:text-white",
-              )}
-            >
-              <span className="text-lg">{diff} %</span>
-              <span>{formatIndianNumber(value)}</span>
-            </div>
-          );
-        },
-      }),
-      columnHelper.accessor("peOiChange", {
-        header: "PE OI Chg",
-        cell: ({ row, table }) => {
-          const value = parseFloat(row.getValue("peOiChange"));
-
-          // Grab computed max from meta wrapper safely
-          const meta = table.options.meta as {
-            maxPeCoi_1?: number;
-            maxPeCoi_2?: number;
-            spot: number;
-          };
-          const isMax = value === meta?.maxPeCoi_1 && value > 0;
-          const isSMax = value === meta?.maxPeCoi_2 && value > 0;
-          const isOtm = meta.spot > row.original.strike;
-          const diff = meta.maxPeCoi_1
-            ? isMax
-              ? 100.0
-              : ((value / meta?.maxPeCoi_1) * 100).toFixed(2)
-            : "_";
-
-          return (
-            <div
-              className={cn(
-                "font-medium transition-all flex flex-col items-center p-2",
-                isOtm && "bg-slate-900/80",
-                isMax &&
-                  "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 font-bold dark:bg-emerald-500/20 dark:text-emerald-400",
-                isSMax &&
-                  "bg-yellow-300/10 text-yellow-400 border border-yellow-300/20 font-bold dark:bg-yellow-400/50 dark:text-white",
-              )}
-            >
-              <span className="text-lg">{diff} %</span>
-              <span>{formatIndianNumber(value)}</span>
-            </div>
-          );
-        },
-      }),
-      columnHelper.accessor("peGreeks", {
-        header: "IV/Delta",
-        cell: ({ row, table }) => {
-          const iv = row.original.peGreeks.iv;
-          const delta = row.original.peGreeks.delta;
-          const meta = table.options.meta as { spot: number };
-          const isOtm = meta.spot > row.original.strike;
-          return (
-            <div
-              className={cn(
-                "flex flex-col items-center p-2",
-                isOtm && "bg-slate-900/80",
-              )}
-            >
-              <span className="text-lg">{iv}</span>
-              <span>{delta}</span>
-            </div>
-          );
-        },
-      }),
-    ]),
-  }),
-]);
-
-export default function OptionChainTable({
+export default function OptionChainTableOld({
   data,
   meta,
-  handleRowClicked,
 }: {
   data: OptionChainRow[];
   meta: OcMeta;
-  handleRowClicked: (r: any) => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const [selectedRow, setSelectedRow] = useState<OptionChainRow>();
+  const [chartOf, setChartOf] = useState("");
+
+  function openChart(row: OptionChainRow, cf: string) {
+    setSelectedRow(row);
+    setChartOf(cf);
+    setOpen(true);
+  }
+
   return (
-    <div className="px-2">
-      <DataTable
-        columns={columns}
-        data={data}
-        meta={meta}
-        handleRowClicked={handleRowClicked}
-      />
+    <div className="overflow-hidden rounded-md border">
+      <Table className="text-xs md:text-sm">
+        <TableHeader>
+          <TableRow className="*:border-r last:*:border-r-0 ">
+            <TableHead
+              colSpan={5}
+              className="text-center h-9 bg-red-500/80 text-white"
+            >
+              CE
+            </TableHead>
+            <TableHead className="text-center h-9">Stike</TableHead>
+            <TableHead
+              colSpan={5}
+              className="text-center h-9 bg-green-800/80 text-white"
+            >
+              PE
+            </TableHead>
+          </TableRow>
+          <TableRow className="*:border-r last:*:border-r-0 *:text-center *:h-8">
+            <TableHead className=" bg-red-500/80 text-white">
+              IV/Delta
+            </TableHead>
+            <TableHead className="bg-red-500/80 text-white">Chg OI</TableHead>
+            <TableHead className="bg-red-500/80 text-white">OI</TableHead>
+            <TableHead className="bg-red-500/80 text-white">Volume</TableHead>
+            <TableHead className="bg-red-500/80 text-white">LTP</TableHead>
+            <TableHead>PCR: COI</TableHead>
+            <TableHead className="bg-green-800/80 text-white">LTP</TableHead>
+            <TableHead className="bg-green-800/80 text-white">Volume</TableHead>
+            <TableHead className="bg-green-800/80 text-white">OI</TableHead>
+            <TableHead className="bg-green-800/80 text-white">Chg OI</TableHead>
+            <TableHead className="bg-green-800/80 text-white">
+              IV/Delta
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {data.map((row, index) => {
+            const otmCe = row.strike > meta.spot;
+            const otmPe = row.strike < meta.spot;
+            const isCenter = Math.floor(data.length / 2) === index;
+
+            const [cmxoi, cmxoi2, coid] = findmax(
+              meta.maxCeOi_1,
+              meta.maxCeOi_2,
+              row.ceOi,
+            );
+            const [cmxcoi, cmxcoi2, ccoid] = findmax(
+              meta.maxCeCoi_1,
+              meta.maxCeCoi_2,
+              row.ceOiChange,
+            );
+            const [cmxvol, cmxvol2, cvold] = findmax(
+              meta.maxCeVol_1,
+              meta.maxCeVol_2,
+              row.ceVolume,
+            );
+            const [pmxoi, pmxoi2, poid] = findmax(
+              meta.maxPeOi_1,
+              meta.maxPeOi_2,
+              row.peOi,
+            );
+            const [pmxcoi, pmxcoi2, pcoid] = findmax(
+              meta.maxPeCoi_1,
+              meta.maxPeCoi_2,
+              row.peOiChange,
+            );
+            const [pmxvol, pmxvol2, pvold] = findmax(
+              meta.maxPeVol_1,
+              meta.maxPeVol_2,
+              row.peVolume,
+            );
+            return (
+              <Fragment key={row.strike}>
+                {isCenter && meta.spot >= row.strike && (
+                  <TableRow>
+                    <TableCell
+                      className="p-1 text-sm md:text-lg text-center"
+                      colSpan={11}
+                    >
+                      <span>
+                        F(ch) : {meta.fp} ({meta.fpch})
+                      </span>
+                      <span
+                        className={cn(
+                          "ml-2 px-2 bg-red-800 rounded-lg",
+                          meta.spch >= 0 && "bg-teal-800",
+                        )}
+                      >
+                        SPOT(ch) : {meta.spot} ({meta.spch.toFixed(2)})
+                      </span>
+                    </TableCell>
+                  </TableRow>
+                )}
+                <TableRow>
+                  <TableCell className={cn("p-2", otmCe && "bg-slate-900/80")}>
+                    <div className="flex flex-col items-center">
+                      <span className="text-sm md:text-lg">
+                        {row.ceGreeks.iv}
+                      </span>
+                      <span>{row.ceGreeks.delta}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell
+                    onClick={() => {
+                      openChart(row, "COI");
+                    }}
+                    title="Open COI Chart"
+                    className={cn(
+                      "p-2 cursor-pointer",
+                      otmCe && "bg-slate-900/80",
+                      cmxcoi &&
+                        "bg-yellow-500/10 text-red-600 border border-red-500/20 font-bold dark:bg-red-500/80 dark:text-white",
+                      cmxcoi2 &&
+                        "bg-yellow-300/10 text-yellow-400 border border-yellow-300/20 font-bold dark:bg-yellow-400/50 dark:text-white",
+                    )}
+                  >
+                    <div className="flex flex-col items-center">
+                      <span className="text-sm md:text-lg">{ccoid} %</span>
+                      <span>{formatIndianNumber(row.ceOiChange)}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell
+                    onClick={() => {
+                      openChart(row, "OI");
+                    }}
+                    title="Open OI Chart"
+                    className={cn(
+                      "p-2 cursor-pointer",
+                      otmCe && "bg-slate-900/80",
+                      cmxoi &&
+                        "bg-yellow-500/10 text-red-600 border border-red-500/20 font-bold dark:bg-red-500/80 dark:text-white",
+                      cmxoi2 &&
+                        "bg-yellow-300/10 text-yellow-400 border border-yellow-300/20 font-bold dark:bg-yellow-400/50 dark:text-white",
+                    )}
+                  >
+                    <div className="flex flex-col items-center">
+                      <span className="text-sm md:text-lg">{coid} %</span>
+                      <span>{formatIndianNumber(row.ceOi)}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell
+                    className={cn(
+                      "p-2",
+                      otmCe && "bg-slate-900/80",
+                      cmxvol &&
+                        "bg-yellow-500/10 text-red-600 border border-red-500/20 font-bold dark:bg-red-500/80 dark:text-white",
+                      cmxvol2 &&
+                        "bg-yellow-300/10 text-yellow-400 border border-yellow-300/20 font-bold dark:bg-yellow-400/50 dark:text-white",
+                    )}
+                  >
+                    <div className="flex flex-col items-center">
+                      <span className="text-sm md:text-lg">{cvold} %</span>
+                      <span>{formatIndianNumber(row.ceVolume)}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell className={cn("p-2", otmCe && "bg-slate-900/80")}>
+                    <div className="flex flex-col items-center">
+                      <span className="text-sm md:text-lg">
+                        {row.ceLtp.toFixed(2)}
+                      </span>
+                      <span
+                        className={cn(
+                          "text-red-500",
+                          row.ceLtpch >= 0 && "text-teal-500",
+                        )}
+                      >
+                        {row.ceLtpch.toFixed(2)}(
+                        {(otmCe
+                          ? row.ceLtp
+                          : row.ceLtp - (meta.spot - row.strike)
+                        ).toFixed(0)}
+                        )
+                      </span>
+                    </div>
+                  </TableCell>
+                  <TableCell
+                    className="p-2 bg-gray-800/80 cursor-pointer"
+                    title="Open Price VWAP Chart"
+                    onClick={() => {
+                      openChart(row, "VWAP");
+                    }}
+                  >
+                    <div className="flex flex-col items-center">
+                      <span className="text-sm md:text-lg">{row.strike}</span>
+                      <span>
+                        {(row.peOiChange / row.ceOiChange).toFixed(2)}/
+                        {(row.peOi / row.ceOi).toFixed(2)}
+                      </span>
+                    </div>
+                  </TableCell>
+                  <TableCell className={cn("p-2", otmPe && "bg-slate-900/80")}>
+                    <div className="flex flex-col items-center">
+                      <span className="text-sm md:text-lg">
+                        {row.peLtp.toFixed(2)}
+                      </span>
+                      <span
+                        className={cn(
+                          "text-red-500",
+                          row.peLtpch >= 0 && "text-teal-500",
+                        )}
+                      >
+                        {row.peLtpch.toFixed(2)}(
+                        {(otmPe
+                          ? row.peLtp
+                          : row.peLtp - (row.strike - meta.spot)
+                        ).toFixed(0)}
+                        )
+                      </span>
+                    </div>
+                  </TableCell>
+
+                  <TableCell
+                    className={cn(
+                      "p-2",
+                      otmPe && "bg-slate-900/80",
+                      pmxvol &&
+                        "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 font-bold dark:bg-emerald-500/20 dark:text-emerald-400",
+                      pmxvol2 &&
+                        "bg-yellow-300/10 text-yellow-400 border border-yellow-300/20 font-bold dark:bg-yellow-400/50 dark:text-white",
+                    )}
+                  >
+                    <div className="flex flex-col items-center">
+                      <span className="text-sm md:text-lg">{pvold} %</span>
+                      <span>{formatIndianNumber(row.peVolume)}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell
+                    onClick={() => {
+                      openChart(row, "OI");
+                    }}
+                    title="Open OI Chart"
+                    className={cn(
+                      "p-2 cursor-pointer",
+                      otmPe && "bg-slate-900/80",
+                      pmxoi &&
+                        "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 font-bold dark:bg-emerald-500/20 dark:text-emerald-400",
+                      pmxoi2 &&
+                        "bg-yellow-300/10 text-yellow-400 border border-yellow-300/20 font-bold dark:bg-yellow-400/50 dark:text-white",
+                    )}
+                  >
+                    <div className="flex flex-col items-center">
+                      <span className="text-sm md:text-lg">{poid} %</span>
+                      <span>{formatIndianNumber(row.peOi)}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell
+                    onClick={() => {
+                      openChart(row, "COI");
+                    }}
+                    title="Open COI Chart"
+                    className={cn(
+                      "p-2 cursor-pointer",
+                      otmPe && "bg-slate-900/80",
+                      pmxcoi &&
+                        "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 font-bold dark:bg-emerald-500/20 dark:text-emerald-400",
+                      pmxcoi2 &&
+                        "bg-yellow-300/10 text-yellow-400 border border-yellow-300/20 font-bold dark:bg-yellow-400/50 dark:text-white",
+                    )}
+                  >
+                    <div className="flex flex-col items-center">
+                      <span className="text-sm md:text-lg">{pcoid} %</span>
+                      <span>{formatIndianNumber(row.peOiChange)}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell className={cn("p-2", otmPe && "bg-slate-900/80")}>
+                    <div className="flex flex-col items-center">
+                      <span className="text-sm md:text-lg">
+                        {row.peGreeks.iv}
+                      </span>
+                      <span>{row.peGreeks.delta}</span>
+                    </div>
+                  </TableCell>
+                </TableRow>
+                {isCenter && meta.spot < row.strike && (
+                  <TableRow>
+                    <TableCell
+                      className="p-1 text-sm md:text-lg text-center"
+                      colSpan={11}
+                    >
+                      <span>
+                        F(ch) : {meta.fp} ({meta.fpch})
+                      </span>
+                      <span
+                        className={cn(
+                          "ml-2 px-2 bg-red-800 rounded-lg",
+                          meta.spch >= 0 && "bg-teal-800",
+                        )}
+                      >
+                        SPOT(ch) : {meta.spot} ({meta.spch.toFixed(2)})
+                      </span>
+                    </TableCell>
+                  </TableRow>
+                )}
+              </Fragment>
+            );
+          })}
+        </TableBody>
+      </Table>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Chart of {chartOf} </DialogTitle>
+          </DialogHeader>
+          <OiChangeLineChart ocrow={selectedRow!} chartof={chartOf} />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
