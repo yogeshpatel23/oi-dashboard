@@ -8,7 +8,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import React, { Fragment, useState } from "react";
+import React, { Fragment, useEffect, useRef, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -17,6 +17,7 @@ import {
   DialogTitle,
 } from "../ui/dialog";
 import OiChangeLineChart from "../charts/oi-change-line-chart";
+import { ChevronsDown, ChevronsUp, MinusIcon, XIcon } from "lucide-react";
 
 export function formatIndianNumber(num: number): string {
   if (Math.abs(num) >= 10000000) {
@@ -52,12 +53,36 @@ export default function OptionChainTableOld({
   const [selectedRow, setSelectedRow] = useState<OptionChainRow>();
   const [chartOf, setChartOf] = useState("");
 
+  const historyRef = useRef<OptionChainRow[][]>([]);
+  const historSymbol = useRef("");
+
   function openChart(row: OptionChainRow, cf: string) {
     setSelectedRow(row);
     setChartOf(cf);
     setOpen(true);
   }
 
+  useEffect(() => {
+    if (historSymbol.current !== meta.symbol) {
+      console.log("new Symbol histroy resets");
+      historSymbol.current = meta.symbol;
+      historyRef.current = [];
+    }
+
+    const updatedHistory = [...historyRef.current, data];
+
+    if (updatedHistory.length > 3) {
+      updatedHistory.shift();
+    }
+
+    historyRef.current = updatedHistory;
+    return () => {};
+  }, [data]);
+  const history = historyRef.current;
+
+  const lastData: OptionChainRow[] | undefined = history[2];
+  const secondData: OptionChainRow[] | undefined = history[1];
+  const thirdData: OptionChainRow[] | undefined = history[0];
   return (
     <div className="overflow-hidden rounded-md border">
       <Table className="text-xs md:text-sm">
@@ -131,6 +156,10 @@ export default function OptionChainTableOld({
               meta.maxPeVol_2,
               row.peVolume,
             );
+
+            const lrow = lastData?.find((e) => e.strike === row.strike);
+            const srow = lastData?.find((e) => e.strike === row.strike);
+            const trow = lastData?.find((e) => e.strike === row.strike);
             return (
               <Fragment key={row.strike}>
                 {isCenter && meta.spot >= row.strike && (
@@ -148,7 +177,7 @@ export default function OptionChainTableOld({
                           meta.spch >= 0 && "bg-teal-800",
                         )}
                       >
-                        SPOT(ch) : {meta.spot} ({meta.spch.toFixed(2)})
+                        {meta.symbol}(ch) : {meta.spot} ({meta.spch.toFixed(2)})
                       </span>
                     </TableCell>
                   </TableRow>
@@ -168,7 +197,7 @@ export default function OptionChainTableOld({
                     }}
                     title="Open COI Chart"
                     className={cn(
-                      "p-2 cursor-pointer",
+                      "p-2 relative cursor-pointer",
                       otmCe && "bg-slate-900/80",
                       cmxcoi &&
                         "bg-yellow-500/10 text-red-600 border border-red-500/20 font-bold dark:bg-red-500/80 dark:text-white",
@@ -180,6 +209,13 @@ export default function OptionChainTableOld({
                       <span className="text-sm md:text-lg">{ccoid} %</span>
                       <span>{formatIndianNumber(row.ceOiChange)}</span>
                     </div>
+                    <ThreeMinChange
+                      opt="CE"
+                      row={row}
+                      last={lrow}
+                      slast={srow}
+                      tlast={trow}
+                    />
                   </TableCell>
                   <TableCell
                     onClick={() => {
@@ -311,7 +347,7 @@ export default function OptionChainTableOld({
                     }}
                     title="Open COI Chart"
                     className={cn(
-                      "p-2 cursor-pointer",
+                      "p-2 relative cursor-pointer",
                       otmPe && "bg-slate-900/80",
                       pmxcoi &&
                         "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 font-bold dark:bg-emerald-500/20 dark:text-emerald-400",
@@ -323,6 +359,13 @@ export default function OptionChainTableOld({
                       <span className="text-sm md:text-lg">{pcoid} %</span>
                       <span>{formatIndianNumber(row.peOiChange)}</span>
                     </div>
+                    <ThreeMinChange
+                      opt="PE"
+                      row={row}
+                      last={lrow}
+                      slast={srow}
+                      tlast={trow}
+                    />
                   </TableCell>
                   <TableCell className={cn("p-2", otmPe && "bg-slate-900/80")}>
                     <div className="flex flex-col items-center">
@@ -348,7 +391,7 @@ export default function OptionChainTableOld({
                           meta.spch >= 0 && "bg-teal-800",
                         )}
                       >
-                        SPOT(ch) : {meta.spot} ({meta.spch.toFixed(2)})
+                        {meta.symbol}(ch) : {meta.spot} ({meta.spch.toFixed(2)})
                       </span>
                     </TableCell>
                   </TableRow>
@@ -366,6 +409,66 @@ export default function OptionChainTableOld({
           <OiChangeLineChart ocrow={selectedRow!} chartof={chartOf} />
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function ThreeMinChange({
+  opt,
+  row,
+  last,
+  slast,
+  tlast,
+}: {
+  opt: string;
+  row: OptionChainRow;
+  last: OptionChainRow | undefined;
+  slast: OptionChainRow | undefined;
+  tlast: OptionChainRow | undefined;
+}) {
+  const ccoi = opt === "CE" ? row.ceOiChange : row.peOiChange;
+  const lcoi = opt === "CE" ? last?.ceOiChange : last?.peOiChange;
+  const scoi = opt === "CE" ? slast?.ceOiChange : slast?.peOiChange;
+  const tcoi = opt === "CE" ? tlast?.ceOiChange : tlast?.peOiChange;
+  return (
+    <div className="absolute bottom-0 right-0 pr-2">
+      {lcoi ? (
+        ccoi > lcoi ? (
+          <ChevronsUp className="size-4 border border-green-500 rounded" />
+        ) : ccoi < lcoi ? (
+          <ChevronsDown className="size-4 border border-red-500 rounded" />
+        ) : (
+          <MinusIcon className="size-4 border border-yellow-500/50 rounded" />
+        )
+      ) : (
+        <XIcon className="size-4" />
+      )}
+      {scoi ? (
+        ccoi > scoi ? (
+          <ChevronsUp className="size-4 border border-green-500 rounded" />
+        ) : ccoi < scoi ? (
+          <ChevronsDown className="size-4 border border-red-500 rounded" />
+        ) : (
+          <MinusIcon className="size-4 border border-yellow-500/50 rounded" />
+        )
+      ) : (
+        <XIcon className="size-4" />
+      )}
+      {tcoi ? (
+        ccoi > tcoi ? (
+          <ChevronsUp className="size-4 border border-green-500 rounded" />
+        ) : ccoi < tcoi ? (
+          <ChevronsDown className="size-4 border border-red-500 rounded" />
+        ) : (
+          <MinusIcon className="size-4 border border-yellow-500/50 rounded" />
+        )
+      ) : (
+        <XIcon className="size-4" />
+      )}
+      {/* <ChevronsUp className="size-4 border border-green-500 rounded" />
+      <MinusIcon className="size-4" />
+      <XIcon className="size-4" />
+      <ChevronsDown className="size-4" /> */}
     </div>
   );
 }

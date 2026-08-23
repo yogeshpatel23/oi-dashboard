@@ -365,6 +365,7 @@ export const data = [
 ];
 
 export const meta = {
+  symbol: "NIFTY",
   spot: 24256.65,
   spch: 24.8,
   fp: 24303,

@@ -58,6 +58,7 @@ export interface CompairData {
 }
 
 export interface OcMeta {
+  symbol: string;
   spot: number;
   spch: number;
   fp: number;
@@ -267,6 +268,7 @@ export async function fetchOptionChain(
   // to match your broker's actual response.
 
   const ocMeta: OcMeta = {
+    symbol: index[0].ex_symbol,
     spot: index[0].ltp,
     spch: index[0].ltpch,
     fp: index[0].fp,
