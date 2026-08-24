@@ -80,9 +80,12 @@ export default function OptionChainTableOld({
   }, [data]);
   const history = historyRef.current;
 
-  const lastData: OptionChainRow[] | undefined = history[2];
-  const secondData: OptionChainRow[] | undefined = history[1];
-  const thirdData: OptionChainRow[] | undefined = history[0];
+  const lastData: OptionChainRow[] | undefined = history[history.length - 1];
+  const secondData: OptionChainRow[] | undefined = history[history.length - 2];
+  const thirdData: OptionChainRow[] | undefined = history[history.length - 3];
+  // console.log(lastData);
+  // console.log(secondData);
+  // console.log(thirdData);
   return (
     <div className="overflow-hidden rounded-md border">
       <Table className="text-xs md:text-sm">
@@ -158,8 +161,8 @@ export default function OptionChainTableOld({
             );
 
             const lrow = lastData?.find((e) => e.strike === row.strike);
-            const srow = lastData?.find((e) => e.strike === row.strike);
-            const trow = lastData?.find((e) => e.strike === row.strike);
+            const srow = secondData?.find((e) => e.strike === row.strike);
+            const trow = thirdData?.find((e) => e.strike === row.strike);
             return (
               <Fragment key={row.strike}>
                 {isCenter && meta.spot >= row.strike && (
@@ -443,10 +446,10 @@ function ThreeMinChange({
       ) : (
         <XIcon className="size-4" />
       )}
-      {scoi ? (
-        ccoi > scoi ? (
+      {scoi && lcoi ? (
+        lcoi > scoi ? (
           <ChevronsUp className="size-4 border border-green-500 rounded" />
-        ) : ccoi < scoi ? (
+        ) : lcoi < scoi ? (
           <ChevronsDown className="size-4 border border-red-500 rounded" />
         ) : (
           <MinusIcon className="size-4 border border-yellow-500/50 rounded" />
@@ -454,10 +457,10 @@ function ThreeMinChange({
       ) : (
         <XIcon className="size-4" />
       )}
-      {tcoi ? (
-        ccoi > tcoi ? (
+      {tcoi && scoi ? (
+        scoi > tcoi ? (
           <ChevronsUp className="size-4 border border-green-500 rounded" />
-        ) : ccoi < tcoi ? (
+        ) : scoi < tcoi ? (
           <ChevronsDown className="size-4 border border-red-500 rounded" />
         ) : (
           <MinusIcon className="size-4 border border-yellow-500/50 rounded" />
