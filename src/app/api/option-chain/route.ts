@@ -14,6 +14,7 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const symbol = searchParams.get("symbol") ?? "NIFTY";
   const expiry = searchParams.get("expiry") ?? "";
+  const strickCount = searchParams.get("strickCount") ?? "";
 
   await dbConnect();
   const hasCredentials = await BrokerCredential.findOne({
@@ -42,7 +43,7 @@ export async function GET(req: Request) {
       row: rows,
       ocMeta,
       expiryData,
-    } = await fetchOptionChain(session.user.id, symbol, expiry);
+    } = await fetchOptionChain(session.user.id, symbol, expiry, strickCount);
 
     return NextResponse.json({
       source: "live",

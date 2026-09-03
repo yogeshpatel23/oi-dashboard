@@ -39,6 +39,7 @@ const symbols = [
 
 export default function DashboardPage() {
   const [symbol, setSymbol] = useState("NSE:NIFTY50-INDEX");
+  const [strickCount, setStrickCount] = useState(5);
   const [expiry, setExpiry] = useState("");
   const [data, setData] = useState<OptionChainResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -53,6 +54,7 @@ export default function DashboardPage() {
     try {
       const params = new URLSearchParams({
         symbol,
+        strickCount: strickCount.toString(),
         ...(expiry ? { expiry } : {}),
       });
       const res = await fetch(`/api/option-chain?${params.toString()}`);
@@ -67,7 +69,7 @@ export default function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, [symbol, expiry]);
+  }, [symbol, expiry, strickCount]);
 
   useEffect(() => {
     load();
@@ -139,7 +141,7 @@ export default function DashboardPage() {
             setSymbol(v);
           }}
         >
-          <SelectTrigger className="w-[180px]">
+          <SelectTrigger className="w-[140px]">
             <SelectValue placeholder="Symbol" />
           </SelectTrigger>
           <SelectContent>
@@ -149,6 +151,23 @@ export default function DashboardPage() {
                   {item.label}
                 </SelectItem>
               ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+        <Select
+          defaultValue={strickCount.toString()}
+          onValueChange={(v) => {
+            setStrickCount(parseInt(v, 10));
+          }}
+        >
+          <SelectTrigger className="w-20">
+            <SelectValue placeholder="Strikes count" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              <SelectItem value="5">5</SelectItem>
+              <SelectItem value="10">10</SelectItem>
+              <SelectItem value="15">15</SelectItem>
             </SelectGroup>
           </SelectContent>
         </Select>

@@ -223,6 +223,7 @@ export async function fetchOptionChain(
   userId: string,
   symbol: string,
   expiry: string,
+  strickCount: string,
 ): Promise<{
   row: OptionChainRow[];
   ocMeta: OcMeta;
@@ -231,7 +232,7 @@ export async function fetchOptionChain(
   const token = await getValidToken(userId);
   const params = new URLSearchParams({
     symbol,
-    strikecount: "5",
+    strikecount: strickCount,
     timestamp: expiry,
     greeks: "1",
   });

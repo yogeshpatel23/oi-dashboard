@@ -6,7 +6,6 @@ import { generateDailyToken } from "@/lib/broker";
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
   const { code } = await req.json();
-  console.log(code); // check for code in
   if (!session?.user)
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

@@ -18,6 +18,7 @@ import {
 } from "../ui/dialog";
 import OiChangeLineChart from "../charts/oi-change-line-chart";
 import { ChevronsDown, ChevronsUp, MinusIcon, XIcon } from "lucide-react";
+import Clock from "../clock";
 
 export function formatIndianNumber(num: number): string {
   if (Math.abs(num) >= 10000000) {
@@ -97,7 +98,9 @@ export default function OptionChainTableOld({
             >
               CE
             </TableHead>
-            <TableHead className="text-center h-9">Stike</TableHead>
+            <TableHead className="text-center h-9">
+              <Clock />
+            </TableHead>
             <TableHead
               colSpan={5}
               className="text-center h-9 bg-green-800/80 text-white"
@@ -113,7 +116,7 @@ export default function OptionChainTableOld({
             <TableHead className="bg-red-500/80 text-white">OI</TableHead>
             <TableHead className="bg-red-500/80 text-white">Volume</TableHead>
             <TableHead className="bg-red-500/80 text-white">LTP</TableHead>
-            <TableHead>PCR: COI</TableHead>
+            <TableHead>PCR: COI/OI</TableHead>
             <TableHead className="bg-green-800/80 text-white">LTP</TableHead>
             <TableHead className="bg-green-800/80 text-white">Volume</TableHead>
             <TableHead className="bg-green-800/80 text-white">OI</TableHead>
